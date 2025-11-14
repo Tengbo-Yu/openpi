@@ -1,0 +1,30 @@
+# Camera configuration for USB policy inference
+# Adjust device IDs and parameters based on your hardware setup
+
+base:
+  device_id: 0          # USB camera device ID for base/main camera
+  width: 640           # Camera resolution width
+  height: 480          # Camera resolution height
+  fps: 30              # Frames per second
+
+mid:
+  device_id: 1          # USB camera device ID for mid camera
+  width: 640
+  height: 480
+  fps: 30
+
+right:
+  device_id: 2          # USB camera device ID for right camera
+  width: 640
+  height: 480
+  fps: 30
+
+# Optional camera settings (uncomment to use)
+# base:
+#   device_id: 0
+#   width: 1280
+#   height: 720
+#   fps: 60
+#   exposure: -5        # Camera exposure setting
+#   brightness: 50      # Camera brightness setting
+#   contrast: 50        # Camera contrast setting
