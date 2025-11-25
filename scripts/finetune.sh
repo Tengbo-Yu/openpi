@@ -16,6 +16,12 @@ source .venv/bin/activate
 
 # CUDA_VISIBLE_DEVICES=0 XLA_PYTHON_CLIENT_MEM_FRACTION=0.9 python scripts/train.py pi05_car --exp-name=pi05_car_1031 --overwrite
 
-CUDA_VISIBLE_DEVICES=1 XLA_PYTHON_CLIENT_MEM_FRACTION=0.9 python scripts/train.py pi05_tube --exp-name=pi05_tube_1111 --resume
+# CUDA_VISIBLE_DEVICES=0  XLA_PYTHON_CLIENT_MEM_FRACTION=0.9  python scripts/train.py pi05_full_yellow_and_blue --exp-name=pi05_yellow_1117 --overwrite
+
+# CUDA_VISIBLE_DEVICES=1  XLA_PYTHON_CLIENT_MEM_FRACTION=0.9  python scripts/train.py pi05_full_tube --exp-name=pi05_tube_1117 --overwrite
+
+# CUDA_VISIBLE_DEVICES=2 XLA_PYTHON_CLIENT_MEM_FRACTION=0.9  python scripts/train.py pi05_full_ruler --exp-name=pi05_ruler_500 --overwrite
+CUDA_VISIBLE_DEVICES=2 XLA_PYTHON_CLIENT_MEM_FRACTION=0.9  python scripts/train.py pi05_full_ruler --exp-name=pi05_ruler_500 --resume
+
 
 # CUDA_VISIBLE_DEVICES=0 XLA_PYTHON_CLIENT_MEM_FRACTION=0.9 python scripts/train.py pi0_lora_chicken_package --exp-name=pi0_lora_chicken_package_1029 --overwrite

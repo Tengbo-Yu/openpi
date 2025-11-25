@@ -1,0 +1,1 @@
+modelscope download --model 'Turboyuuuu/pi05' --local_dir 'path/to/dir'

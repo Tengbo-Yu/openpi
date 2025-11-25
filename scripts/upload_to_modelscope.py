@@ -76,8 +76,8 @@ def upload_file_to_modelscope(
 
 def main():
     # 配置参数
-    REPO_ID = "Turboyuuuu/pi05"
-    SOURCE_DIR = "/home/tengbo/openpi/checkpoints/pi05_lora_chicken_package/pi05_lora_chicken_package_1028/29999"
+    REPO_ID = "Turboyuuuu/pi05_ruler_500"
+    SOURCE_DIR = "/data0/tengbo/openpi/checkpoints/pi05_full_ruler/pi05_ruler_500/29999"
     TOKEN = "ms-047e5c75-7b44-425f-9fd7-eb4d82aa43e6"
     
     # 远程基础路径（保持原目录结构的最后几级）
