@@ -1,27 +1,38 @@
 #!/bin/bash
 
-# Wait for 1 hour before starting
-# echo "Waiting for 1 hour before starting training..."
-# sleep 3600
-# echo "Starting training now..."
+GPU_ID=1
+THRESHOLD_MB=70000  # 70GB
+
+echo "Checking GPU ${GPU_ID} free memory, will start training when free >= ${THRESHOLD_MB} MB..."
+
+while true; do
+  if ! command -v nvidia-smi >/dev/null 2>&1; then
+    echo "nvidia-smi not found, cannot check GPU memory. Exiting."
+    exit 1
+  fi
+
+  FREE_MEM=$(nvidia-smi --id=${GPU_ID} --query-gpu=memory.free --format=csv,noheader,nounits 2>/dev/null | head -n 1)
+
+  if [ -z "$FREE_MEM" ]; then
+    echo "Failed to query GPU memory for GPU ${GPU_ID}. Retrying in 30s..."
+    sleep 30
+    continue
+  fi
+
+  echo "GPU ${GPU_ID} free memory: ${FREE_MEM} MB"
+
+  if [ "$FREE_MEM" -ge "$THRESHOLD_MB" ]; then
+    echo "GPU ${GPU_ID} free memory (${FREE_MEM} MB) >= ${THRESHOLD_MB} MB, starting training..."
+    break
+  fi
+
+  echo "GPU ${GPU_ID} free memory is less than ${THRESHOLD_MB} MB, waiting 60 seconds..."
+  sleep 60
+done
 
 # Activate virtual environment
 source .venv/bin/activate
 
-# CUDA_VISIBLE_DEVICES=3,4,5 XLA_PYTHON_CLIENT_MEM_FRACTION=0.9 python scripts/train.py pi0_usb_low_mem_finetune --exp-name=usb_plug --overwrite
+# CUDA_VISIBLE_DEVICES=${GPU_ID} XLA_PYTHON_CLIENT_MEM_FRACTION=0.9  python scripts/train.py pi05_conveyor_400 --exp-name=pi05_conveyor_400_1208 --resume
 
-# CUDA_VISIBLE_DEVICES=0 python scripts/compute_norm_stats.py --config-name pi05_franka_low_mem_finetune
-
-# uv run scripts/compute_norm_stats.py --config-name pi05_car
-
-# CUDA_VISIBLE_DEVICES=0 XLA_PYTHON_CLIENT_MEM_FRACTION=0.9 python scripts/train.py pi05_car --exp-name=pi05_car_1031 --overwrite
-
-# CUDA_VISIBLE_DEVICES=0  XLA_PYTHON_CLIENT_MEM_FRACTION=0.9  python scripts/train.py pi05_full_yellow_and_blue --exp-name=pi05_yellow_1117 --overwrite
-
-# CUDA_VISIBLE_DEVICES=1  XLA_PYTHON_CLIENT_MEM_FRACTION=0.9  python scripts/train.py pi05_full_tube --exp-name=pi05_tube_1117 --overwrite
-
-# CUDA_VISIBLE_DEVICES=2 XLA_PYTHON_CLIENT_MEM_FRACTION=0.9  python scripts/train.py pi05_full_ruler --exp-name=pi05_ruler_500 --overwrite
-CUDA_VISIBLE_DEVICES=2 XLA_PYTHON_CLIENT_MEM_FRACTION=0.9  python scripts/train.py pi05_full_ruler --exp-name=pi05_ruler_500 --resume
-
-
-# CUDA_VISIBLE_DEVICES=0 XLA_PYTHON_CLIENT_MEM_FRACTION=0.9 python scripts/train.py pi0_lora_chicken_package --exp-name=pi0_lora_chicken_package_1029 --overwrite
+CUDA_VISIBLE_DEVICES=${GPU_ID} XLA_PYTHON_CLIENT_MEM_FRACTION=0.9  python scripts/train.py pi05_conveyor_200 --exp-name=pi05_conveyor_200_1208 --resume

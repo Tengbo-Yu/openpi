@@ -103,6 +103,8 @@ class Pi0(_model.BaseModel):
         self.deterministic = True
 
     @at.typecheck
+    # pi0_prefix: language + image tokens
+    # pi05_prefix: language(include state) + image tokens
     def embed_prefix(
         self, obs: _model.Observation
     ) -> tuple[at.Float[at.Array, "b s emb"], at.Bool[at.Array, "b s"], at.Bool[at.Array, " s"]]:
@@ -137,6 +139,8 @@ class Pi0(_model.BaseModel):
         return tokens, input_mask, ar_mask
 
     @at.typecheck
+    # pi0_suffix: state + action tokens
+    # pi05_suffix: time + action tokens
     def embed_suffix(
         self, obs: _model.Observation, noisy_actions: _model.Actions, timestep: at.Float[at.Array, " b"]
     ) -> tuple[

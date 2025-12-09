@@ -76,12 +76,12 @@ def upload_file_to_modelscope(
 
 def main():
     # 配置参数
-    REPO_ID = "Turboyuuuu/pi05_ruler_500"
-    SOURCE_DIR = "/data0/tengbo/openpi/checkpoints/pi05_full_ruler/pi05_ruler_500/29999"
+    REPO_ID = "Turboyuuuu/pi05_conveyor_400"
+    SOURCE_DIR = "/data0/tengbo/openpi/checkpoints/pi05_conveyor_400/pi05_conveyor_400/29999"
     TOKEN = "ms-047e5c75-7b44-425f-9fd7-eb4d82aa43e6"
     
     # 远程基础路径（保持原目录结构的最后几级）
-    # 这里使用 "29999" 作为远程根目录
+    # 这里使用 "15000" 作为远程根目录
     REMOTE_BASE = "29999"
     
     print(f"开始上传到 ModelScope 仓库: {REPO_ID}")

@@ -2,7 +2,7 @@ import glob, os
 import pandas as pd
 import pyarrow.parquet as pq
 
-paths = sorted(glob.glob('/data0/tengbo/openpi/file-000.parquet'))
+paths = sorted(glob.glob('/data0/tengbo/openpi/data/json_test_1125/data/chunk-000/episode_000000.parquet'))
 if not paths:
     print('No parquet files found at /home/tengbo/openpi/data/tube_1111/data/chunk-000')
 else:
