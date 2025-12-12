@@ -77,7 +77,7 @@ def upload_file_to_modelscope(
 def main():
     # 配置参数
     REPO_ID = "Turboyuuuu/pi05_conveyor_400"
-    SOURCE_DIR = "/data0/tengbo/openpi/checkpoints/pi05_conveyor_400/pi05_conveyor_400/29999"
+    SOURCE_DIR = "/data0/tengbo/openpi/checkpoints/pi05_conveyor_400/pi05_conveyor_400_1208/29999"
     TOKEN = "ms-047e5c75-7b44-425f-9fd7-eb4d82aa43e6"
     
     # 远程基础路径（保持原目录结构的最后几级）
