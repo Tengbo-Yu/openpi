@@ -35,7 +35,7 @@ class Pi0Config(_model.BaseModelConfig):
     def __post_init__(self):
         if self.max_token_len is None:
             object.__setattr__(self, "max_token_len", 200 if self.pi05 else 48)
-        if self.discrete_state_input is None:
+        if self.discrete_state_input is None: # if the model is pi05, set discrete_state_input to True
             object.__setattr__(self, "discrete_state_input", self.pi05)
 
     @property

@@ -15,7 +15,6 @@ from openpi.shared import array_typing as at
 
 logger = logging.getLogger("openpi")
 
-
 def make_attn_mask(input_mask, mask_ar):
     """Adapted from big_vision.
 
@@ -103,8 +102,10 @@ class Pi0(_model.BaseModel):
         self.deterministic = True
 
     @at.typecheck
+
     # pi0_prefix: language + image tokens
     # pi05_prefix: language(include state) + image tokens
+
     def embed_prefix(
         self, obs: _model.Observation
     ) -> tuple[at.Float[at.Array, "b s emb"], at.Bool[at.Array, "b s"], at.Bool[at.Array, " s"]]:
@@ -141,6 +142,7 @@ class Pi0(_model.BaseModel):
     @at.typecheck
     # pi0_suffix: state + action tokens
     # pi05_suffix: time + action tokens
+
     def embed_suffix(
         self, obs: _model.Observation, noisy_actions: _model.Actions, timestep: at.Float[at.Array, " b"]
     ) -> tuple[
@@ -162,7 +164,7 @@ class Pi0(_model.BaseModel):
 
         action_tokens = self.action_in_proj(noisy_actions)
         # embed timestep using sine-cosine positional encoding with sensitivity in the range [0, 1]
-        time_emb = posemb_sincos(timestep, self.action_in_proj.out_features, min_period=4e-3, max_period=4.0)
+        time_emb = posemb_sincos(timestep, self.action_in_proj.out_features, min_period=4e-3, max_period=4.0) # 扩散时间步编码，不是动作时间步
         if self.pi05:
             # time MLP (for adaRMS)
             time_emb = self.time_mlp_in(time_emb)
