@@ -37,4 +37,11 @@ source .venv/bin/activate
 
 export CUDA_VISIBLE_DEVICES=${GPU_ID} 
 export XLA_PYTHON_CLIENT_MEM_FRACTION=0.9 
+
+export NCCL_DEBUG=INFO
+export NCCL_DEBUG_SUBSYS=ALL
+export NCCL_IB_DISABLE=1              # 禁用 IB，使用 TCP socket
+export NCCL_NET_GDR_LEVEL=2  
+export NCCL_SOCKET_IFNAME=ens35f0
+
 python scripts/train.py pi05_robotwin_test_2 --exp-name=pi05_robotwin_test_0202 --resume
