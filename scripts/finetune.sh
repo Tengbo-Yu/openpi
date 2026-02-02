@@ -1,6 +1,6 @@
 #!/bin/bash
 
-GPU_ID=5,6
+GPU_ID=1
 THRESHOLD_MB=30000  # 30GB
 
 echo "Checking GPU ${GPU_ID} free memory, will start training when free >= ${THRESHOLD_MB} MB..."
@@ -64,5 +64,7 @@ export XLA_PYTHON_CLIENT_MEM_FRACTION=0.9  # 降低到 60%，给 NCCL 留更多�
 # python scripts/train.py pi05_lora_yellow_and_blue --exp-name=pi05_lora_yellow_and_blue_0202 --resume
 
 # python scripts/train.py pi05_robotwin_place_object_scale --exp-name=pi05_robotwin_place_object_scale_0202 --resume
+python scripts/train.py pi05_robotwin_place_dual_shoes --exp-name=pi05_robotwin_place_dual_shoes_0202 --resume
 
-torchrun --nproc_per_node=2 scripts/train_pytorch.py pi05_debug --exp-name=pi05_debug
+
+# torchrun --nproc_per_node=2 scripts/train_pytorch.py pi05_debug --exp-name=pi05_debug

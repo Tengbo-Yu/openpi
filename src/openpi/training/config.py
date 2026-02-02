@@ -1446,7 +1446,7 @@ _CONFIGS = [
                 prompt_from_task=True,
             ),
         ),
-        batch_size=2,
+        batch_size=16,
         lr_schedule=_optimizer.CosineDecaySchedule(
             warmup_steps=10_000,
             peak_lr=5e-5,
@@ -1461,7 +1461,7 @@ _CONFIGS = [
         freeze_filter=pi0_config.Pi0Config(
             paligemma_variant="gemma_2b_lora",
         ).get_freeze_filter(),
-        fsdp_devices=2,  # refer line 359
+        fsdp_devices=1,  # refer line 359
         wandb_enabled=False,
     ),
 

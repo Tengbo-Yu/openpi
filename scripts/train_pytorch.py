@@ -439,6 +439,19 @@ def train_loop(config: _config.TrainConfig):
     if is_main and torch.cuda.is_available():
         log_memory_usage(device, 0, "after_model_creation")
 
+    # Load weights BEFORE applying DDP/FSDP wrapper (like JAX version's partial_params loading)
+    if config.pytorch_weight_path is not None:
+        logging.info(f"Loading weights from: {config.pytorch_weight_path}")
+
+        model_path = os.path.join(config.pytorch_weight_path, "model.safetensors")
+        # Use load_state_dict with strict=False to handle GemmaRMSNorm's dynamic weight attribute
+        # Note: safetensors doesn't support device="cuda:X", so we use "cpu" and then move to GPU
+        state_dict = safetensors.torch.load_file(model_path, device="cpu")
+        model.load_state_dict(state_dict, strict=False)
+        # Move model to device after loading weights
+        model = model.to(device)
+        logging.info(f"Loaded PyTorch weights from {config.pytorch_weight_path}")
+
     # Enable memory optimizations for large-scale training
     if world_size >= 8:
         torch.backends.cudnn.benchmark = True
@@ -456,13 +469,6 @@ def train_loop(config: _config.TrainConfig):
             # Use FSDP for model sharding across devices
             logging.info(f"Using FSDP with {config.fsdp_devices} devices per model replica")
 
-            # Define FSDP wrap policy - wrap modules with many parameters
-            def wrap_policy(module, recurse=True, non_recurse_modules=()):
-                if recurse:
-                    return fsdp_wrap.wrap(module)
-                # Only wrap leaf modules with significant parameters
-                return fsdp_wrap.wrap(module, recurse=False) if sum(p.numel() for p in module.parameters()) > 1e7 else False
-
             model = fsdp.FullyShardedDataParallel(
                 model,
                 device_id=device,
@@ -471,7 +477,7 @@ def train_loop(config: _config.TrainConfig):
                     fsdp_wrap.wrap,
                     min_num_params=1e6,  # Wrap modules with > 1M parameters
                 ),
-                backward_prefetch=fsdp.BackwardPrefetch.PRE_FORWARD,
+                backward_prefetch=fsdp.BackwardPrefetch.BACKWARD_PRE,
                 forward_prefetch=True,
                 use_orig_params=True,
             )
@@ -485,22 +491,6 @@ def train_loop(config: _config.TrainConfig):
                 gradient_as_bucket_view=True,  # Enable for memory efficiency
                 static_graph=world_size >= 8,  # Enable for 8+ GPUs
             )
-
-    # Get the underlying model for weight loading
-    def get_inner_model(model):
-        """Get the inner model, unwrapping FSDP or DDP if needed."""
-        if use_fsdp:
-            return model
-        return model.module if isinstance(model, (torch.nn.parallel.DistributedDataParallel, fsdp.FullyShardedDataParallel)) else model
-
-    # Load weights from weight_loader if specified (for fine-tuning)
-    if config.pytorch_weight_path is not None:
-        logging.info(f"Loading weights from: {config.pytorch_weight_path}")
-
-        model_path = os.path.join(config.pytorch_weight_path, "model.safetensors")
-        inner_model = get_inner_model(model)
-        safetensors.torch.load_model(inner_model, model_path)
-        logging.info(f"Loaded PyTorch weights from {config.pytorch_weight_path}")
 
     # Optimizer + learning rate schedule from config
     warmup_steps = config.lr_schedule.warmup_steps
