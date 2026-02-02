@@ -48,6 +48,14 @@ class ModelType(enum.Enum):
 #     "right_0_rgb",
 # )
 
+# # Tong Gensis
+# IMAGE_KEYS = (
+#     "cam_mid_0_rgb",
+#     "cam_right_0_rgb",
+#     "cam_left_0_rgb",
+# )
+
+# Robotwin
 IMAGE_KEYS = (
     "base_0_rgb",
     "left_wrist_0_rgb",

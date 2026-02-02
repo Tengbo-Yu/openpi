@@ -1,6 +1,6 @@
 #!/bin/bash
 
-GPU_ID=0,1
+GPU_ID=5,6
 THRESHOLD_MB=30000  # 30GB
 
 echo "Checking GPU ${GPU_ID} free memory, will start training when free >= ${THRESHOLD_MB} MB..."
@@ -35,13 +35,34 @@ source .venv/bin/activate
 
 # CUDA_VISIBLE_DEVICES=${GPU_ID} XLA_PYTHON_CLIENT_MEM_FRACTION=0.9  python scripts/train.py pi05_conveyor_400 --exp-name=pi05_conveyor_400_1208 --resume
 
-export CUDA_VISIBLE_DEVICES=${GPU_ID} 
-export XLA_PYTHON_CLIENT_MEM_FRACTION=0.9 
+export CUDA_VISIBLE_DEVICES=${GPU_ID}
+export XLA_PYTHON_CLIENT_MEM_FRACTION=0.9  # 降低到 60%，给 NCCL 留更多显存
 
-export NCCL_DEBUG=INFO
-export NCCL_DEBUG_SUBSYS=ALL
-export NCCL_IB_DISABLE=1              # 禁用 IB，使用 TCP socket
-export NCCL_NET_GDR_LEVEL=2  
-export NCCL_SOCKET_IFNAME=ens35f0
+# JAX GPU 通信优化
+# export JAX_ENABLE_X64=False
+# export JAX_USE_PJRT_C_API_ON_GPU=1
+# export PJRT_CUDA_ASYNC_STREAM_DEFAULT=0  # 同步 CUDA 流
+# export CUDA_VISIBLE_DEVICES=${GPU_ID}
 
-python scripts/train.py pi05_robotwin_test_2 --exp-name=pi05_robotwin_test_0202 --resume
+# # 关闭 NCCL 调试（调试信息可能影响性能）
+# export NCCL_DEBUG=INFO
+# export NCCL_DEBUG_SUBSYS=ALL
+
+# # NCCL 调优参数
+# export NCCL_IB_DISABLE=1              
+# export NCCL_NET_GDR_LEVEL=2           
+# export NCCL_SOCKET_IFNAME=ens35f0
+# export NCCL_IB_TIMEOUT=22
+# export NCCL_IB_RETRY_COUNT=10
+# export NCCL_SHM_DISABLE=0
+# export CUDA_MODULE_LOADING=LAZY
+# export NCCL_P2P_LEVEL=NVL            
+# export NCCL_GRAPH_MIXING_SUPPORT=FORCE 
+
+# python scripts/train.py pi05_robotwin_test_2 --exp-name=pi05_robotwin_test_0202 --resume
+
+# python scripts/train.py pi05_lora_yellow_and_blue --exp-name=pi05_lora_yellow_and_blue_0202 --resume
+
+# python scripts/train.py pi05_robotwin_place_object_scale --exp-name=pi05_robotwin_place_object_scale_0202 --resume
+
+torchrun --nproc_per_node=2 scripts/train_pytorch.py pi05_debug --exp-name=pi05_debug

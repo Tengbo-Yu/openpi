@@ -30,6 +30,7 @@ import os
 import platform
 import shutil
 import time
+from functools import partial
 
 import jax
 import numpy as np
@@ -37,6 +38,8 @@ import safetensors.torch
 import torch
 import torch.distributed as dist
 import torch.nn.parallel
+import torch.distributed.fsdp as fsdp
+import torch.distributed.fsdp.wrap as fsdp_wrap
 import tqdm
 import wandb
 
@@ -129,21 +132,17 @@ def build_datasets(config: _config.TrainConfig):
 
 
 def get_model_state_dict(model):
-    """Get state dict from model, handling DDP wrapper."""
-    return (
-        model.module.state_dict()
-        if isinstance(model, torch.nn.parallel.DistributedDataParallel)
-        else model.state_dict()
-    )
+    """Get state dict from model, handling DDP and FSDP wrappers."""
+    if isinstance(model, (torch.nn.parallel.DistributedDataParallel, fsdp.FullyShardedDataParallel)):
+        return model.module.state_dict()
+    return model.state_dict()
 
 
 def get_model_parameters(model):
-    """Get parameters from model, handling DDP wrapper."""
-    return (
-        model.module.parameters()
-        if isinstance(model, torch.nn.parallel.DistributedDataParallel)
-        else model.parameters()
-    )
+    """Get parameters from model, handling DDP and FSDP wrappers."""
+    if isinstance(model, (torch.nn.parallel.DistributedDataParallel, fsdp.FullyShardedDataParallel)):
+        return model.module.parameters()
+    return model.parameters()
 
 
 def save_checkpoint(model, optimizer, global_step, config, is_main, data_config):
@@ -162,9 +161,19 @@ def save_checkpoint(model, optimizer, global_step, config, is_main, data_config)
             shutil.rmtree(tmp_ckpt_dir)
         tmp_ckpt_dir.mkdir(parents=True, exist_ok=True)
 
-        # Save model state using safetensors (handle shared tensors)
-        model_to_save = model.module if isinstance(model, torch.nn.parallel.DistributedDataParallel) else model
-        safetensors.torch.save_model(model_to_save, tmp_ckpt_dir / "model.safetensors")
+        # Save model state using safetensors (handle shared tensors and FSDP)
+        # Get the inner model, handling FSDP or DDP wrappers
+        model_to_save = model.module if isinstance(model, (torch.nn.parallel.DistributedDataParallel, fsdp.FullyShardedDataParallel)) else model
+
+        # For FSDP, we need to gather full state dict from all shards
+        if isinstance(model, fsdp.FullyShardedDataParallel):
+            with fsdp.FullyShardedDataParallel.state_dict_type(
+                model,
+                state_dict_type=torch.distributed.fsdp.FullyShardedDataParallel.StateDictType.FULL_STATE_DICT,
+            ):
+                safetensors.torch.save_model(model_to_save, tmp_ckpt_dir / "model.safetensors")
+        else:
+            safetensors.torch.save_model(model_to_save, tmp_ckpt_dir / "model.safetensors")
 
         # Save optimizer state using PyTorch format
         torch.save(optimizer.state_dict(), tmp_ckpt_dir / "optimizer.pt")
@@ -220,8 +229,18 @@ def load_checkpoint(model, optimizer, checkpoint_dir, device):
         safetensors_path = ckpt_dir / "model.safetensors"
 
         if safetensors_path.exists():
-            model_to_load = model.module if isinstance(model, torch.nn.parallel.DistributedDataParallel) else model
-            safetensors.torch.load_model(model_to_load, safetensors_path, device=str(device))
+            # Get the inner model, handling FSDP or DDP wrappers
+            model_to_load = model.module if isinstance(model, (torch.nn.parallel.DistributedDataParallel, fsdp.FullyShardedDataParallel)) else model
+
+            # For FSDP, we need to use the correct state dict type for loading
+            if isinstance(model, fsdp.FullyShardedDataParallel):
+                with fsdp.FullyShardedDataParallel.state_dict_type(
+                    model,
+                    state_dict_type=torch.distributed.fsdp.FullyShardedDataParallel.StateDictType.FULL_STATE_DICT,
+                ):
+                    safetensors.torch.load_model(model_to_load, safetensors_path, device=str(device))
+            else:
+                safetensors.torch.load_model(model_to_load, safetensors_path, device=str(device))
             logging.info("Loaded model state from safetensors format")
         else:
             raise FileNotFoundError(f"No model checkpoint found at {ckpt_dir}")
@@ -429,23 +448,58 @@ def train_loop(config: _config.TrainConfig):
         os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "max_split_size_mb:128,expandable_segments:True"
         logging.info("Enabled memory optimizations for 8+ GPU training")
 
+    # Check if FSDP should be used (fsdp_devices > 1 means model sharding is enabled)
+    use_fsdp = use_ddp and config.fsdp_devices > 1
+
     if use_ddp:
-        model = torch.nn.parallel.DistributedDataParallel(
-            model,
-            device_ids=[device.index] if device.type == "cuda" else None,
-            find_unused_parameters=True,  # Disable for memory efficiency
-            gradient_as_bucket_view=True,  # Enable for memory efficiency
-            static_graph=world_size >= 8,  # Enable for 8+ GPUs
-        )
+        if use_fsdp:
+            # Use FSDP for model sharding across devices
+            logging.info(f"Using FSDP with {config.fsdp_devices} devices per model replica")
+
+            # Define FSDP wrap policy - wrap modules with many parameters
+            def wrap_policy(module, recurse=True, non_recurse_modules=()):
+                if recurse:
+                    return fsdp_wrap.wrap(module)
+                # Only wrap leaf modules with significant parameters
+                return fsdp_wrap.wrap(module, recurse=False) if sum(p.numel() for p in module.parameters()) > 1e7 else False
+
+            model = fsdp.FullyShardedDataParallel(
+                model,
+                device_id=device,
+                sharding_strategy=fsdp.ShardingStrategy.FULL_SHARD,
+                auto_wrap_policy=partial(
+                    fsdp_wrap.wrap,
+                    min_num_params=1e6,  # Wrap modules with > 1M parameters
+                ),
+                backward_prefetch=fsdp.BackwardPrefetch.PRE_FORWARD,
+                forward_prefetch=True,
+                use_orig_params=True,
+            )
+            logging.info("Enabled FSDP for memory optimization")
+        else:
+            # Use standard DDP
+            model = torch.nn.parallel.DistributedDataParallel(
+                model,
+                device_ids=[device.index] if device.type == "cuda" else None,
+                find_unused_parameters=True,  # Disable for memory efficiency
+                gradient_as_bucket_view=True,  # Enable for memory efficiency
+                static_graph=world_size >= 8,  # Enable for 8+ GPUs
+            )
+
+    # Get the underlying model for weight loading
+    def get_inner_model(model):
+        """Get the inner model, unwrapping FSDP or DDP if needed."""
+        if use_fsdp:
+            return model
+        return model.module if isinstance(model, (torch.nn.parallel.DistributedDataParallel, fsdp.FullyShardedDataParallel)) else model
 
     # Load weights from weight_loader if specified (for fine-tuning)
     if config.pytorch_weight_path is not None:
         logging.info(f"Loading weights from: {config.pytorch_weight_path}")
 
         model_path = os.path.join(config.pytorch_weight_path, "model.safetensors")
-        safetensors.torch.load_model(
-            (model.module if isinstance(model, torch.nn.parallel.DistributedDataParallel) else model), model_path
-        )
+        inner_model = get_inner_model(model)
+        safetensors.torch.load_model(inner_model, model_path)
         logging.info(f"Loaded PyTorch weights from {config.pytorch_weight_path}")
 
     # Optimizer + learning rate schedule from config
