@@ -4,4 +4,4 @@
 
 # CUDA_VISIBLE_DEVICES=3 uv run scripts/compute_norm_stats.py --config-name pi05_full_ruler
 
-CUDA_VISIBLE_DEVICES=1 uv run scripts/compute_norm_stats.py --config-name pi05_conveyor_400
+CUDA_VISIBLE_DEVICES=1 uv run scripts/compute_norm_stats.py --config-name pi05_robotwin_test
