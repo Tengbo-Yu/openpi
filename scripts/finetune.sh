@@ -1,7 +1,7 @@
 #!/bin/bash
 
-GPU_ID=1
-THRESHOLD_MB=70000  # 70GB
+GPU_ID=0,3
+THRESHOLD_MB=30000  # 30GB
 
 echo "Checking GPU ${GPU_ID} free memory, will start training when free >= ${THRESHOLD_MB} MB..."
 
@@ -35,4 +35,4 @@ source .venv/bin/activate
 
 # CUDA_VISIBLE_DEVICES=${GPU_ID} XLA_PYTHON_CLIENT_MEM_FRACTION=0.9  python scripts/train.py pi05_conveyor_400 --exp-name=pi05_conveyor_400_1208 --resume
 
-CUDA_VISIBLE_DEVICES=${GPU_ID} XLA_PYTHON_CLIENT_MEM_FRACTION=0.9  python scripts/train.py pi05_conveyor_200 --exp-name=pi05_conveyor_200_1208 --resume
+CUDA_VISIBLE_DEVICES=${GPU_ID} XLA_PYTHON_CLIENT_MEM_FRACTION=0.9  python scripts/train.py pi05_robotwin_test --exp-name=pi05_robotwin_test_0202

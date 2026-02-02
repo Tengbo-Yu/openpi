@@ -1380,6 +1380,35 @@ _CONFIGS = [
         batch_size=32,
     ),
 
+    TrainConfig(
+        name="pi05_robotwin_test",
+        model=pi0_config.Pi0Config(pi05=True,paligemma_variant="gemma_2b_lora"),
+        data=LeRobotAlohaDataConfig(
+            repo_id="/media/raid/workspace/tengbo/RoboTwin/lerobot_data/huggingface/lerobot/place_dual_shoes-demo_clean-50",
+            repack_transforms=_transforms.Group(inputs=[
+                _transforms.RepackTransform({
+                    "images": {
+                        "cam_high": "observation.images.cam_high",
+                        "cam_left_wrist": "observation.images.cam_left_wrist",
+                        "cam_right_wrist": "observation.images.cam_right_wrist",
+                    },
+                    "state": "observation.state",
+                    "actions": "action",
+                    "prompt": "prompt",
+                })
+            ]),
+            base_config=DataConfig(
+                prompt_from_task=True,
+            ),
+        ),
+        freeze_filter=pi0_config.Pi0Config(paligemma_variant="gemma_2b_lora").get_freeze_filter(),        
+        weight_loader=weight_loaders.CheckpointWeightLoader("gs://openpi-assets/checkpoints/pi05_base/params"),
+        num_train_steps=30_000,
+        batch_size=8,
+        fsdp_devices=2,  # refer line 359
+    ),
+
+
     #
     # RoboArena configs.
     #
