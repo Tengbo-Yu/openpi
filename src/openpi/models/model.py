@@ -49,9 +49,9 @@ class ModelType(enum.Enum):
 # )
 
 IMAGE_KEYS = (
-    "cam_mid_0_rgb",
-    "cam_right_0_rgb",
-    "cam_left_0_rgb",
+    "base_0_rgb",
+    "left_wrist_0_rgb",
+    "right_wrist_0_rgb",
 )
 
 # This may need change if we release a small model.
